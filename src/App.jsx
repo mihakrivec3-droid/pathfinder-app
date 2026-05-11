@@ -19,7 +19,7 @@ const initialActivities = [
     duration: '2-3 ure',
     durationEn: '2-3 hours',
     transport: ['Avto', 'Avtobus'],
-    imageUrl: '/image_cdd87a.jpg', // TVOJA LOKALNA SLIKA!
+    imageUrl: '/image_cdd87a.jpg',
     description: 'Spustite se po najdaljšem zipline parku v Evropi nad kanjonom reke Učje. Nepozabna adrenalinska izkušnja s tremi različnimi jeklenicami.',
     descriptionEn: 'Descend down the longest zipline park in Europe above the Učja river canyon. An unforgettable adrenaline experience with three different cables.',
     premiumDescription: 'Privatni spust z osebnim inštruktorjem, profesionalnimi fotografijami in VIP prevozom do starta.',
@@ -428,7 +428,6 @@ const initialActivities = [
     videoUrl: '',
     nearby: ['Bled', 'Gostilna Vintgar']
   },
-  // NOVIH 20 AKTIVNOSTI:
   {
     id: 21,
     title: 'Ogled Blejskega gradu',
@@ -915,7 +914,6 @@ const translations = {
 const categoriesList = ['Adrenalin', 'Kulinarika', 'Avantura', 'Pohodništvo', 'Jamarstvo', 'Kolesarstvo', 'Zgodovina', 'Narava'];
 const transportList = ['Avto', 'Avtobus', 'Vlak', 'Lastni prevoz'];
 
-// KARTICA ZA AKTIVNOST (komponenta za ponovno uporabo)
 const ActivityCard = ({ activity, openModal, lang, t, isSpecial = false }) => {
   const currentPrice = isSpecial ? Math.round(activity.basePrice * 0.85) : activity.basePrice;
 
@@ -966,7 +964,6 @@ const ActivityCard = ({ activity, openModal, lang, t, isSpecial = false }) => {
   );
 };
 
-
 export default function App() {
   const [lang, setLang] = useState('sl');
   const [searchQuery, setSearchQuery] = useState('');
@@ -980,16 +977,30 @@ export default function App() {
   const [isSpecialSelected, setIsSpecialSelected] = useState(false);
   const [showMap, setShowMap] = useState(false);
   
-  const [isMapView, setIsMapView] = useState(false); // NOVO: Preklop za glavni zemljevid
+  const [isMapView, setIsMapView] = useState(false);
 
-  // Dodane reference za pravi interaktivni zemljevid
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
   const markersLayer = useRef(null);
 
   const t = translations[lang];
 
-  // LOGIKA ZA DNEVNO PONUDBO (-15%)
+  // LOGIKA ZA IKONO V BRSKALNIKU (Favicon)
+  useEffect(() => {
+    const setFavicon = () => {
+      let link = document.querySelector("link[rel~='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.type = 'image/svg+xml';
+      // Zelena gora v SVG formatu (enaka kot ikona v aplikaciji)
+      link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>';
+    };
+    setFavicon();
+  }, []);
+
   const dailySpecials = useMemo(() => {
     const todayDayIndex = Math.floor(Date.now() / 86400000); 
     const shuffled = [...initialActivities].sort((a, b) => {
@@ -1006,6 +1017,7 @@ export default function App() {
 
   const isDefaultView = searchQuery === '' && budgetFilters.length === 0 && categoryFilters.length === 0 && transportFilters.length === 0;
 
+  // POPRAVLJENA LOGIKA FILTROV
   const filteredActivities = useMemo(() => {
     let result = initialActivities.filter(activity => {
       const searchMatch = (activity.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -1015,7 +1027,8 @@ export default function App() {
       if (!budgetMatch) {
         if (budgetFilters.includes('Nizkocenovno') && activity.basePrice <= 40) budgetMatch = true;
         if (budgetFilters.includes('Srednje') && activity.basePrice > 40 && activity.basePrice <= 80) budgetMatch = true;
-        if (budgetFilters.includes('Luksuzno') && (activity.basePrice > 80 || activity.premiumPrice > 80)) budgetMatch = true;
+        // TUKAJ JE POPRAVEK: Zdaj samo aktivnosti z osnovno ceno strogo večjo od 80
+        if (budgetFilters.includes('Luksuzno') && activity.basePrice > 80) budgetMatch = true;
       }
 
       const categoryMatch = categoryFilters.length === 0 || categoryFilters.includes(activity.category);
@@ -1037,7 +1050,6 @@ export default function App() {
     setShowMap(false);
   };
 
-  // ZEMLJEVID (Leaflet / OpenStreetMap) LOGIKA
   useEffect(() => {
     if (!isMapView) {
       if (mapInstance.current) {
@@ -1059,9 +1071,8 @@ export default function App() {
 
       filteredActivities.forEach(act => {
         const isSpecial = dailySpecials.some(ds => ds.id === act.id);
-        const color = isSpecial ? '#dc2626' : '#9333ea'; // Rdeča za posebno, vijolična za navadno
+        const color = isSpecial ? '#dc2626' : '#9333ea'; 
         
-        // Custom SVG bucika (pin) za zemljevid
         const markerHtml = `<div style="color: ${color}; filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.4)); transform: translate(-50%, -100%); width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; cursor: pointer;">
           <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="currentColor" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="white"/></svg>
         </div>`;
@@ -1087,7 +1098,6 @@ export default function App() {
         return;
       }
       
-      // Inicializacija pravega zemljevida in osredotočenje na Slovenijo
       mapInstance.current = window.L.map(mapRef.current).setView([46.1199, 14.8153], 8);
       
       window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1097,7 +1107,6 @@ export default function App() {
       renderMarkers();
     };
 
-    // Dinamično nalaganje Leaflet knjižnice iz interneta (ne rabiš npm install)
     if (!window.L) {
       const style = document.createElement('link');
       style.rel = 'stylesheet';
@@ -1136,7 +1145,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            {/* GUMB ZA ZEMLJEVID (Vijoličen) */}
             <button 
               onClick={() => setIsMapView(!isMapView)}
               className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition font-bold shadow-md transform hover:scale-105"
@@ -1170,7 +1178,7 @@ export default function App() {
 
       <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8">
         
-        {/* TOP FILTERS (Glavni filter na sredini) */}
+        {/* TOP FILTERS */}
         <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 md:p-10">
           <div className="mb-8">
             <h3 className="text-center text-xl font-extrabold text-gray-800 mb-6 flex justify-center items-center gap-2">
@@ -1246,7 +1254,6 @@ export default function App() {
         <main className="w-full">
           
           {isMapView ? (
-            /* ZEMLJEVID (MAP VIEW) */
             <div className="bg-white rounded-3xl p-4 md:p-6 shadow-sm border border-gray-200 animate-fadeIn">
                <div className="flex justify-between items-center mb-4">
                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -1258,19 +1265,16 @@ export default function App() {
                  </span>
                </div>
                
-               {/* Pravi interaktivni zemljevid (Leaflet/OpenStreetMap) */}
                <div 
                  ref={mapRef}
                  className="w-full h-[500px] sm:h-[650px] rounded-2xl overflow-hidden shadow-inner border-2 border-gray-300 z-0 relative"
                >
-                 {/* Map renderira Leaflet preko useEffect-a */}
                </div>
                <p className="text-center text-gray-500 text-xs mt-4 font-medium">
                  *Interaktivni zemljevid. Za podrobnosti kliknite na buciko (pin).
                </p>
             </div>
           ) : (
-            /* MREŽA KARTIC (GRID VIEW) */
             <>
               {isDefaultView && (
                 <div className="mb-10 bg-gradient-to-br from-yellow-100 via-amber-200 to-orange-300 p-6 sm:p-8 rounded-2xl shadow-lg border border-yellow-300 relative overflow-hidden animate-fadeIn">
